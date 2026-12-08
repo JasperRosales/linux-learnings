@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>linux-learnings: learn Linux from the command line up</title>
+  <meta name="description" content="A free, visual Linux course that follows the roadmap.sh/linux path, with real commands and output, checklists, quizzes and progress tracking. No frameworks, no build step.">
+  <link rel="icon" href="assets/terminal.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/lesson.css">
+  <link rel="stylesheet" href="css/code.css">
+  <link rel="stylesheet" href="css/roadmap.css">
+  <script>
+    // Apply the saved theme before first paint to avoid a flash.
+    (function () {
+      var t = localStorage.getItem('ll-theme');
+      if (t) document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open lesson list" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <a class="brand" href="#/" aria-label="linux-learnings home">
+      <img src="assets/terminal.svg" alt="" width="26" height="26">
+      <span>linux-learnings</span>
+    </a>
+    <div class="build-status" id="build-status" aria-live="polite"></div>
+    <button class="search-trigger" id="search-btn" aria-label="Search lessons">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <span>Search</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="icon-btn" href="#/progress" aria-label="Your progress" title="Your progress">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+    </a>
+    <button class="icon-btn" id="theme-btn" aria-label="Switch colour theme" title="Switch colour theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="shell">
+    <nav class="sidebar" id="sidebar" aria-label="Lessons"></nav>
+    <div class="scrim" id="scrim" hidden></div>
+    <main id="main" tabindex="-1">
+      <div class="boot">Loading lessons…</div>
+    </main>
+  </div>
+
+  <dialog class="search" id="search-dialog" aria-label="Search lessons">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="search-input" type="search" placeholder="Search lessons, e.g. chmod, systemd, pipes" autocomplete="off" spellcheck="false">
+      <kbd>Esc</kbd>
+    </div>
+    <ol class="search-results" id="search-results"></ol>
+  </dialog>
+
+  <noscript><p class="noscript">This course needs JavaScript to render the lessons and track your progress.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
