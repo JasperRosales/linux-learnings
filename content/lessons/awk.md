@@ -24,38 +24,21 @@ It is the natural upgrade from `cut`: awk's default splitting collapses runs of 
 
 ```bash
 awk -F: '{print $1, $7}' /etc/passwd | head -3
-awk '{print NR": "$NF}' sales.log | head -3
-```
-
-```text
-root /bin/bash
-daemon /usr/sbin/nologin
-bin /usr/sbin/nologin
-```
-
-```text
-1: 49.99
-2: 24.50
-3: 149.97
+awk 'NF != 5 {print "bad line", NR}' sales.log
 ```
 
 ## Patterns and actions
 
-The full model is `awk 'pattern { action }'`: the action runs for every line where the pattern is true. Missing pattern means "every line"; missing action means "print the line". Patterns are conditions on fields, line numbers or both — the third command below is a genuine data-validation trick, reporting the numbers of any lines that do not have five fields:
+The full model is `awk 'pattern { action }'`: the action runs for every line where the pattern is true. Missing pattern means "every line"; missing action means "print the line". Patterns are conditions on fields, line numbers or both — the last command above is a genuine data-validation trick, reporting the numbers of any lines that do not have five fields:
 
 ```bash
 awk '$2 == "london"' sales.log
 awk '$4 > 2 {print $3}' sales.log
-awk 'NF != 5 {print "bad line", NR}' sales.log
 ```
 
 ```text
 2026-12-01 london keyboard 2 49.99
 2026-12-02 london monitor 1 199.00
-```
-
-```text
-mouse
 ```
 
 ## Tiny computations
@@ -64,12 +47,10 @@ awk understands numbers and variables without ceremony — variables start empty
 
 ```bash
 awk '{sum += $5} END {print sum}' sales.log
-awk '$2 == "berlin" {sum += $5} END {print "berlin total:", sum}' sales.log
 ```
 
 ```text
 571.45
-berlin total: 247.97
 ```
 
 Counting occurrences per key does the `sort | uniq -c` job in one process — `count[$2]++` uses the city name as an array index and increments it:
@@ -78,20 +59,7 @@ Counting occurrences per key does the `sort | uniq -c` job in one process — `c
 awk '{count[$2]++} END {for (city in count) print count[city], city}' sales.log
 ```
 
-```text
-2 london
-2 paris
-2 berlin
-```
-
-## When awk beats cut
-
-- **Ragged whitespace** — awk splits on runs of any whitespace; cut needs a pre-squeezed `tr -s`.
-- **The last fields** — `$NF` and `$(NF-1)` work no matter how many columns exist; cut needs hard-coded numbers.
-- **Conditions** — `awk '$3 == "mouse"'` filters rows *and* picks columns in one pass; cut cannot filter at all.
-- **Any math** — sums, averages, min/max, counts; cut only copies text.
-
-The trade-off is more syntax, and cut starts faster on huge fixed-format files. A pragmatic rule: `cut` for simple known columns, `awk` the moment a condition or a sum appears, `grep` for pure line matching — and a real script once the logic outgrows a handful of lines. awk is a full programming language — string functions (`length`, `substr`, `gsub`), `if`/`else`, formatted `printf` — and everything here is POSIX awk, present on every Linux server.
+When does awk beat cut? **Ragged whitespace** — it splits on runs of any whitespace; **the last fields** — `$NF` works no matter how many columns exist; **conditions** — filter rows *and* pick columns in one pass; **any math** — sums, averages, counts. The trade-off is more syntax, and cut starts faster on huge fixed-format files. A pragmatic rule: `cut` for simple known columns, `awk` the moment a condition or a sum appears, `grep` for pure line matching — and a real script once the logic outgrows a handful of lines. awk is a full programming language — string functions (`length`, `substr`, `gsub`), `if`/`else`, formatted `printf` — and everything here is POSIX awk, present on every Linux server.
 
 :::exercise Revenue report
 From `sales.log` (date, city, item, quantity, price): print each city with its total revenue, sorted highest first; and print how many sales had quantity above 1.
@@ -120,13 +88,6 @@ awk '$4 > 1 {n++} END {print n}' sales.log
 - Terminates the program
 - Prints the last field
 > `END` is a special pattern whose action executes after the final line — where accumulated totals get printed.
-
-? What does `awk -F: '{print $1}' /etc/passwd` output?
-+ The username (first colon-separated field) of each line
-- The first character of each line
-- The whole line
-- The home directory
-> `-F:` sets the field separator to colon, so `$1` is the username.
 
 ? Why does awk handle `ps aux` output better than cut?
 + awk treats runs of spaces and tabs as one separator, while cut sees empty fields between repeated delimiters

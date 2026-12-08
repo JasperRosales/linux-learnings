@@ -29,7 +29,6 @@ Three stages, no script: extract the item column, sort so duplicates are adjacen
 | `-k 2` | sort by the 2nd *field* (whitespace-separated by default) |
 | `-t ,` | use `,` as the field separator instead of whitespace |
 | `-h` | human-readable numbers: sorts `1K < 8M < 2G` correctly |
-| `-R` | random order |
 
 ```bash
 sort sales.log                # by date, then the rest of each line
@@ -45,22 +44,16 @@ The key constraint: `uniq` only compares **neighbouring** lines, so on unsorted 
 
 ## The counting pipeline
 
-"Show me the top N of something" is the pattern you will type for the rest of your life. Each stage has one job: cut pulls the city column, sort groups equal values, `uniq -c` counts the groups, `sort -rn` puts the biggest count first — add `head -10` and you have a top-ten list. Below, the same shape answers "which IPs hit my site most" — often step one when investigating a traffic spike:
+"Show me the top N of something" is the pattern you will type for the rest of your life. Each stage has one job: cut pulls the city column, sort groups equal values, `uniq -c` counts the groups, `sort -rn` puts the biggest count first — add `head -10` and you have a top-ten list. The same shape answers "which IPs hit my site most" on an nginx access log — often step one when investigating a traffic spike.
 
 ```bash
 cut -d' ' -f2 sales.log | sort | uniq -c | sort -rn
-tail -1000 /var/log/nginx/access.log | awk '{print $1}' | sort | uniq -c | sort -rn | head
 ```
 
 ```text
    2 berlin
    2 london
    2 paris
-```
-
-```text
-    512 203.0.113.42
-     88 198.51.100.7
 ```
 
 :::note
@@ -76,8 +69,6 @@ cut -d' ' -f3,4 sales.log
 
 ```bash solution
 cut -d' ' -f3,4 sales.log | sort | uniq -c | sort -rn
-# or, summing quantities per item (awk is covered in a later lesson):
-awk '{q[$3]+=$4} END {for (i in q) print q[i], i}' sales.log | sort -rn
 ```
 :::
 

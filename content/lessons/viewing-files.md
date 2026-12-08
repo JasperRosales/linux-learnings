@@ -6,35 +6,21 @@ nodes: head | tail | wc | nl
 
 You will spend a surprising share of your Linux life just *looking* at files — logs, configs, data dumps. The tools are small, but each has one or two flags worth knowing cold.
 
-## cat: dump it all
+## cat and less: dump, then roam
 
-`cat` (short for *concatenate*) copies its input to stdout unchanged. Its real jobs are joining files (`cat header.txt footer.txt > combined.txt`) and feeding stdin — but resist `cat big.log`; that is what `less` is for:
+`cat` (short for *concatenate*) copies its input to stdout unchanged. Its real jobs are joining files (`cat header.txt footer.txt > combined.txt`) and feeding stdin — but resist `cat big.log`; that is what `less` is for. Useful flags: `-n` numbers lines, `-s` squeezes repeated blank lines, and `cat -A` shows invisible characters (tabs as `^I`, line ends as `$`) — the fastest way to debug a config file with a stray tab.
 
-```bash
-cat /etc/hostname
-```
-
-```text
-my-labbox
-```
-
-Useful flags: `-n` numbers lines, `-s` squeezes repeated blank lines, and `cat -A` shows invisible characters (tabs as `^I`, line ends as `$`) — the fastest way to debug a config file with a stray tab. There is also `tac`, which prints a file backwards line by line: occasionally brilliant for newest-last logs.
-
-## less: roam, search, and even edit
-
-`less big.log` fills the screen and waits. The essential keys:
+`less big.log` fills the screen and waits — the tool for anything long:
 
 | key | does |
 |---|---|
 | Space / `b` | next / previous page |
-| ↑ ↓ or `j` `k` | line by line (vim-style) |
-| `/pattern` | search forward; `n` next match, `N` previous (`?` searches backward) |
+| `/pattern` then `n` / `N` | search; next / previous match |
 | `g` / `G` | jump to start / end (`G` also shows the total line count) |
-| `F` | follow the end like `tail -f` (Ctrl-C to stop) |
-| `v` / `-N` | open in your editor ($EDITOR) at this position / toggle line numbers |
+| `v` / `-N` | open in your editor at this position / toggle line numbers |
 | `q` | quit |
 
-`/search` then `n` is the workhorse: `less /var/log/syslog`, `/sshd`, Enter, then `n n n` hops through every sshd line. `less` also reads compressed files transparently.
+`/search` then `n` is the workhorse: `less /var/log/syslog`, `/sshd`, Enter, then `n n n` hops through every sshd line. `less` even reads compressed files transparently.
 
 ## head and tail: the ends
 
@@ -45,15 +31,7 @@ head -n 5 sales.log
 tail -n 5 sales.log
 ```
 
-```text
-2026-12-01 london keyboard 2 49.99
-2026-12-01 paris mouse 1 24.50
-2026-12-02 berlin keyboard 3 149.97
-2026-12-02 london monitor 1 199.00
-2026-12-03 berlin mouse 4 98.00
-```
-
-The flag that made tail famous is `-f` (*follow*): it does not exit but keeps printing new lines as they arrive — the canonical way to watch a log while you reproduce a problem in another window. Ctrl-C stops it. `tail -F` (capital) additionally copes with the file being rotated — recreated under the same name — which matters for real log watching, and `tail -f file1 file2` follows both, labelling each line with its source:
+The flag that made tail famous is `-f` (*follow*): it does not exit but keeps printing new lines as they arrive — the canonical way to watch a log while you reproduce a problem in another window. Ctrl-C stops it. `tail -F` (capital) additionally copes with the file being rotated — recreated under the same name — which matters for real log watching:
 
 ```bash
 tail -f /var/log/syslog
@@ -120,19 +98,11 @@ tail -f /var/log/syslog        # Ctrl-C to stop
 - 222
 - Nothing — wc needs a file argument
 > wc reads stdin happily; with `-l` it counts just lines, and piped input has no filename to print.
-
-? How does `nl -ba` differ from `cat -n`?
-- It is faster
-+ It numbers all lines including blanks, with formatted gutters — while plain `nl` skips empty lines
-- It only works on scripts
-- It numbers bytes, not lines
-> Without -ba, nl numbers only non-empty lines; cat -n always numbers everything.
 :::
 
 :::checklist
 - I can dump, join and feed files with `cat`, and know when a long file needs `less` instead
 - I can navigate less: page, `/search`, `n`/`N`, `G` to the end, `q` to quit, `v` to edit
-- I can grab the ends of files with `head`/`tail` and follow a live log with `tail -f`
-- I can count lines, words and bytes with `wc`, including at the end of a pipeline
-- I can produce numbered output with `nl -ba` for citing specific lines
+- I can grab the ends of files with `head`/`tail`, follow a live log with `tail -f` (and `-F` across rotation)
+- I can count with `wc -l`, even at the end of a pipeline, and cite lines with `nl -ba`
 :::

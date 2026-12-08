@@ -21,11 +21,7 @@ daemon:/usr/sbin/nologin
 bin:/usr/sbin/nologin
 ```
 
-```text
-Mon Dec  8
-```
-
-The alternative mode, `-c`, cuts fixed character positions, useful for logs with a rigid layout. cut's weakness is *ragged* data: consecutive delimiters count as an empty field, so in `a,,c` field 2 is empty and field 3 is `c` — a single `-d,` cannot skip double delimiters, and there is no way to treat runs of whitespace as one separator. The moment columns shift or delimiters double up, reach for `awk` (a later lesson).
+The alternative mode, `-c`, cuts fixed character positions, useful for logs with a rigid layout (below it grabs `Mon Dec  8` from the date string). cut's weakness is *ragged* data: consecutive delimiters count as an empty field, so in `a,,c` field 2 is empty and field 3 is `c` — a single `-d,` cannot skip double delimiters, and there is no way to treat runs of whitespace as one separator. The moment columns shift or delimiters double up, reach for `awk` (a later lesson).
 
 ## tr: translate, delete, squeeze
 
@@ -69,7 +65,6 @@ berlin,BER
 ```
 
 A slick standalone use: `paste -sd, file` merges *all lines of one file into one comma-separated line* (`-s` = serial mode) — instant CSV from a list. Related tools worth a glance later: `join` merges two files on a shared *key* field (a real relational join, but both files must be sorted on it), and `split` chops a big file into numbered chunks. cut, tr and paste cover the simple cases.
-
 :::exercise Reshape /etc/passwd
 Print username and shell for everyone whose shell is /bin/bash (hint: grep then cut), then print the same usernames uppercased.
 
@@ -90,13 +85,6 @@ grep '/bin/bash' /etc/passwd | cut -d: -f1 | tr 'a-z' 'A-Z'
 - Everything except the first two fields
 - Only lines containing two commas
 > `-d,` sets the delimiter and `-f2` selects field 2 from each line.
-
-? Why pipe `ps aux` through `tr -s ' '` before cut?
-+ tr squeezes the variable runs of spaces into single spaces so cut's field splitting is reliable
-- tr sorts the columns
-- cut cannot read process output
-- cut requires uppercase input
-> With ragged spacing, cut sees empty fields between multiple delimiters; `tr -s ' '` normalises them first.
 
 ? What does `echo hello | tr -d l` print?
 + `heo`

@@ -20,19 +20,15 @@ find . -type f -name "*.conf"
 /var/log/unattended-upgrades/unattended-upgrades-dpkg.log.4.gz
 ```
 
-The most-used tests:
+The most-used tests (combine with implicit AND, or `-a`, `-o`, `!`):
 
 | test | matches |
 |---|---|
-| `-name "*.log"` | name against a shell glob (case-sensitive) |
-| `-iname "*.JPG"` | same, case-insensitive |
+| `-name "*.log"` / `-iname "*.JPG"` | name against a glob (case-sensitive / -insensitive) |
 | `-type f` / `-type d` / `-type l` | files / directories / symlinks |
 | `-size +100M` | larger than 100 MB (`-100k` = smaller than 100 KB) |
 | `-mtime -7` | modified in the last 7 days (`+7` older than) |
-| `-user www-data` | owned by that user |
-| `-perm 644` | exact numeric mode |
-
-Tests combine with implicit AND, or explicit `-a`, `-o` and `!` (not):
+| `-user www-data` / `-perm 644` | owned by that user / exact numeric mode |
 
 ```bash
 find . -type f -name "*.log" -size +10M -mtime -7
@@ -41,21 +37,19 @@ find /var/www -name "*.tmp" -o -name "*.bak"
 
 The first reads naturally: *regular files*, *named `*.log`*, *over 10 MB*, *touched this week* — good for finding what is eating your disk. Time options come in pairs: `-mtime`/`-mmin` count days/minutes since the content was *modified*; `-ctime`, `-atime` and their `-cmin`/`-amin` siblings track inode-change and access time.
 
+:::warning
+`find` paths fed to `rm` are irreversible. Run the `find` alone first, eyeball the list, then append `-exec rm {} +` (or `| xargs rm`). The same caution applies to `xargs rm`.
+:::
+
 ## Acting on results: -exec and xargs
 
-`-exec` runs a command per match, with `{}` standing in for the path and `\;` ending it. Use `+` instead of `\;` to batch many matches into as few invocations as possible:
+`-exec` runs a command per match, with `{}` standing in for the path and `\;` ending it; `+` batches many matches into few invocations. For filenames containing spaces or newlines, `-print0 | xargs -0` is the only fully safe pairing:
 
 ```bash
 find . -name "*.sh" -exec chmod +x {} \;
 find /var/www -name "*.php" -exec grep -l "eval(" {} +
 find . -name "*.tmp" -print0 | xargs -0 rm -f
 ```
-
-The last form hands the list to `xargs`, which batches too and adds safety: `-print0` terminates each path with a null byte instead of a newline, and `xargs -0` reads that format — the only fully safe pairing when filenames might contain spaces or newlines.
-
-:::warning
-`find` paths fed to `rm` are irreversible. Run the `find` alone first, eyeball the list, then append `-exec rm {} +` (or `| xargs rm`). The same caution applies to `xargs rm`.
-:::
 
 ## locate: instant answers from an index
 
@@ -66,12 +60,7 @@ sudo apt install plocate
 locate -i nginx.conf | head -3
 ```
 
-```text
-/etc/nginx/nginx.conf
-/etc/nginx/nginx.conf.dpkg-dist
-```
-
-`-i` ignores case; patterns match against whole paths by default. The catch: results are stale for anything created after the last index run — refresh with `sudo updatedb` (also needed after mounting a big new disk). locate respects permissions and is dramatically faster than find for name lookups on huge trees.
+`-i` ignores case; patterns match against whole paths by default (above: `/etc/nginx/nginx.conf` and its `dpkg-dist` sibling). The catch: results are stale for anything created after the last index run — refresh with `sudo updatedb` (also needed after mounting a big new disk). locate respects permissions and is dramatically faster than find for name lookups on huge trees.
 
 Rule of thumb: reaching for a file **by name**, especially system-wide or often → `locate`. Filtering by **properties** (size, age, type) or **acting** on matches → `find`. In a known directory, tab-completion still beats both.
 
@@ -103,13 +92,6 @@ find /tmp -type f -name "*.bak"
 - Files modified at 7 o'clock
 > A leading `-` means "less than", so younger than 7 days; `+7` would mean older.
 
-? Why pair `find -print0` with `xargs -0`?
-- It sorts the results
-+ Filenames may contain spaces or newlines; null bytes are the only unambiguous separator
-- It is faster than using -exec
-- xargs requires null input in all cases
-> Plain text splitting breaks on whitespace in names; the null-byte pairing handles every legal filename.
-
 ? When does locate find a file created an hour ago?
 + Only after the index is refreshed (automatically, or by sudo updatedb)
 - Immediately, locate watches the filesystem
@@ -121,7 +103,6 @@ find /tmp -type f -name "*.bak"
 :::checklist
 - I can search by name, type, size, age and owner with `find`, including `-iname` and `+`/`-` prefixes
 - I can act on results with `-exec ... {} \;` and the batching `+` form
-- I can pipe find output to `xargs` safely using `-print0 | xargs -0`
-- I can use `locate` and explain when its answers are stale, and refresh with `updatedb`
-- I check find output before running destructive commands on it
+- I can pipe find output to `xargs` safely using `-print0 | xargs -0` (filenames may contain spaces or newlines)
+- I can use `locate`, know when its answers are stale, refresh with `updatedb` — and check find output before destructive commands
 :::

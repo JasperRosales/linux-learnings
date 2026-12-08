@@ -72,12 +72,7 @@ grep -oE "[0-9]{1,3}(\.[0-9]{1,3}){3}" /var/log/syslog | head -2
 2026-12-03 paris keyboard 1 49.99
 ```
 
-```text
-127.0.0.1
-203.0.113.42
-```
-
-That last one extracts IP addresses, and nothing else — `grep -o` prints only the matched part, one per line, and is the best microscope for debugging a pattern you are building. `egrep` is the old name for `grep -E`; `fgrep` for `grep -F` (fixed strings — no regex at all, ideal when your pattern is full of dots and stars that should be taken literally). Both aliases still work but are deprecated in favour of the flags. When debugging regexes, build them the way you build pipelines: start with a literal word, add one piece (`^`, then a class, then a quantifier), re-checking each time with `grep -o`.
+That `-o` example extracts IP addresses, and nothing else — `grep -o` prints only the matched part, one per line, and is the best microscope for debugging a pattern you are building. `egrep` is the old name for `grep -E`; `fgrep` for `grep -F` (fixed strings — no regex at all, ideal when your pattern is full of dots and stars that should be taken literally). Both aliases still work but are deprecated in favour of the flags. When debugging regexes, build them the way you build pipelines: start with a literal word, add one piece (`^`, then a class, then a quantifier), re-checking each time with `grep -o`.
 
 :::exercise IP extractor
 Count how many lines of a log contain IP addresses, then list the distinct addresses with a count of how often each appears, biggest first.
@@ -100,13 +95,6 @@ grep -oE "[0-9]{1,3}(\.[0-9]{1,3}){3}" /var/log/syslog | sort | uniq -c | sort -
 - Lines with error in reverse order
 > `-v` inverts the match, printing non-matching lines — the standard way to filter noise out.
 
-? In an extended regex, what does `.*` match?
-- A literal dot followed by a star
-+ Any sequence of characters (including none)
-- Exactly one character
-- Whitespace only
-> `.` is any character and `*` means zero or more of it — together, "anything".
-
 ? Why does `grep -E` often beat plain grep for patterns?
 + In basic regex, `+`, `?`, `|` and parentheses must be backslash-escaped; `-E` uses them directly
 - -E is faster
@@ -116,9 +104,7 @@ grep -oE "[0-9]{1,3}(\.[0-9]{1,3}){3}" /var/log/syslog | sort | uniq -c | sort -
 :::
 
 :::checklist
-- I can grep files and pipelines, and combine `-i`, `-v`, `-n`, `-c`, `-r` and `-l`
-- I can show surrounding lines with `-A`, `-B` and `-C` when reading logs
+- I can grep files and pipelines, combine `-i`, `-v`, `-n`, `-c`, `-r` and `-l`, and show context with `-A`, `-B` and `-C`
 - I can write extended regexes with anchors (`^` `$`), `.`, `*`, `+`, `?`, character classes and `{n,m}`
 - I know `*` alone is not "any string" and that `.*` is
-- I can choose `-F` for literal patterns and `-w` for whole words, and debug with `grep -o`
-:::
+- I can choose `-F` for literal patterns and `-w` for whole words, and debug with `grep -o`:::
