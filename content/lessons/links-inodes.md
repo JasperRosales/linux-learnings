@@ -8,7 +8,7 @@ On a Unix filesystem, "a file" is really two objects. The **inode** is the real 
 
 ## Looking at inodes
 
-Get the number with `ls -i` or the full story with `stat`:
+Get the number with `ls -i` or the full story with `stat`. The `Links: 1` line is the **link count** — how many directory names point at this inode; the inode and its data are freed only when the count hits zero (and no process holds it open). Two timestamps confuse people: `Modify` (mtime) changes when the *content* changes; `Change` (ctime) changes whenever the inode itself does — permissions, owner, rename:
 
 ```bash
 ls -il notes.md
@@ -28,11 +28,9 @@ Modify: 2026-12-07 14:03:11.220000000 +0100
 Change: 2026-12-07 14:03:11.220000000 +0100
 ```
 
-`Links: 1` is the **link count**: how many directory names point at this inode. The inode and its data are freed only when the count hits zero (and no process holds it open). Two timestamps confuse people: `Modify` (mtime) changes when the *content* changes; `Change` (ctime) changes whenever the inode itself does — permissions, owner, rename.
-
 ## Hard links: two names, one file
 
-`ln` creates another directory entry pointing at the *same* inode:
+`ln` creates another directory entry pointing at the *same* inode. Same inode number, and the link count went from 1 to 2. There is no "original" and "copy" — both names are equally the file. Edit through either name and both show the change, because there is only one set of data. Delete one name and the file survives under the other:
 
 ```bash
 ln notes.md notes-hardlink.txt
@@ -44,15 +42,13 @@ ls -il notes.md notes-hardlink.txt
 2621457 -rw-r--r-- 2 asper asper 1204 Dec  7 14:03 notes-hardlink.txt
 ```
 
-Same inode number, and the link count went from 1 to 2. There is no "original" and "copy" — both names are equally the file. Edit through either name and both show the change, because there is only one set of data. Delete one name and the file survives under the other.
-
 :::note
 Hard links have two limits: you cannot hard-link across filesystems (an inode number only means something within one filesystem), and by convention you cannot hard-link to a directory — it would allow loops in the tree.
 :::
 
 ## Symbolic links: a name that points to a name
 
-`ln -s` makes something different: a small special file whose *contents are a path*.
+`ln -s` makes something different: a small special file whose *contents are a path*. Different inode, type `l`, size 8 (the length of the string `notes.md`), and an obvious `->` target. Reading through a symlink makes the kernel follow the path; editing through it edits the target:
 
 ```bash
 ln -s notes.md notes-symlink.txt
@@ -64,8 +60,6 @@ ls -il notes.md notes-symlink.txt
 2622911 lrwxrwxrwx 1 asper asper      8 Dec  8 09:41 notes-symlink.txt -> notes.md
 ```
 
-Different inode, type `l`, size 8 (the length of the string `notes.md`), and an obvious `->` target. Reading through a symlink makes the kernel follow the path; editing through it edits the target.
-
 | | hard link | symlink |
 |---|---|---|
 | Points at | an inode | a path (a name) |
@@ -75,7 +69,7 @@ Different inode, type `l`, size 8 (the length of the string `notes.md`), and an 
 
 ## When links break
 
-The two kinds fail in opposite directions. Delete the last hard link and the data is gone for all names at once — they were never separate. Delete the file a **symlink** points to, and the symlink lives on as a *dangling* link:
+The two kinds fail in opposite directions. Delete the last hard link and the data is gone for all names at once — they were never separate. Delete the file a **symlink** points to, and the symlink lives on as a *dangling* link: the symlink still exists, its target does not:
 
 ```bash
 rm notes.md
@@ -88,7 +82,7 @@ cat: notes-symlink.txt: No such file or directory
 lrwxrwxrwx 1 asper asper 8 Dec  8 09:41 notes-symlink.txt -> notes.md
 ```
 
-The symlink still exists — its target does not. (Relative symlink targets resolve against the symlink's *own* directory, not yours — the classic source of broken links after moving things around.) In practice: prefer symlinks, because they are visible in `ls -l`, work across filesystems and for directories, and fail loudly; hard links shine behind the scenes in backup tools and atomic file-replacement tricks.
+(Relative symlink targets resolve against the symlink's *own* directory, not yours — the classic source of broken links after moving things around.) In practice: prefer symlinks, because they are visible in `ls -l`, work across filesystems and for directories, and fail loudly; hard links shine behind the scenes in backup tools and atomic file-replacement tricks.
 
 :::exercise Watch the link count
 Create a file, hard-link it, and prove with `ls -i` that both names share an inode. Delete one name and confirm the data survives. Then make a symlink, delete its target, and see exactly how it fails.
@@ -108,7 +102,6 @@ cat backup-name.txt                   # hello — still there
 ln -s backup-name.txt latest.txt
 rm backup-name.txt
 cat latest.txt                        # No such file or directory
-ls -l latest.txt                      # dangling symlink
 ```
 :::
 

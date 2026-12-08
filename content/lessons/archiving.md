@@ -33,14 +33,12 @@ Always **list before extracting** an unfamiliar archive (`tar tzvf backup.tar.gz
 
 ## The -C flag: extract somewhere else
 
-`tar` extracts relative to your current directory; `-C` picks a destination. Less obviously, `-C` also changes directory *mid-command* when creating:
+`tar` extracts relative to your current directory; `-C` picks a destination. Less obviously, `-C` also changes directory *mid-command* when creating — the second command below archives `html` as if you had first `cd`'d to `/var/www`, so the archive contains `html/...` rather than `var/www/html/...`. This is how you avoid baking absolute paths into backups:
 
 ```bash
 tar xzvf backup.tar.gz -C /tmp/restore
 tar czvf web-backup.tar.gz -C /var/www html
 ```
-
-The second archives `html` as if you had first `cd`'d to `/var/www`, so the archive contains `html/...` rather than `var/www/html/...` — how you avoid baking absolute paths into backups.
 
 :::warning
 Old tutorials archive absolute paths like `/var/www`; modern tar strips the leading `/` with a warning. Building archives with relative paths via `-C` is cleaner and safer either way.
@@ -48,7 +46,7 @@ Old tutorials archive absolute paths like `/var/www`; modern tar strips the lead
 
 ## gzip, gunzip and zcat
 
-`gzip` compresses a single file **in place**, replacing it:
+`gzip` compresses a single file **in place**, replacing it (the original is gone — you traded it for `big.log.gz`; `gzip -k` keeps it, `-9` is maximum compression):
 
 ```bash
 gzip big.log
@@ -59,11 +57,10 @@ ls -lh big.log*
 -rw-r--r-- 1 asper asper 4.2M Dec  7 09:00 big.log.gz
 ```
 
-The original is gone — you traded it for `big.log.gz` (`gzip -k` keeps it; `-9` is maximum compression). The companions:
+The companions: `gunzip big.log.gz` restores the original, and `zcat` prints decompressed contents straight to stdout so it slides into pipelines — perfect for the rotated `*.gz` logs under `/var/log`. `zgrep`, `zless` and `zdiff` work the same way on compressed files:
 
 ```bash
-gunzip big.log.gz            # restore the original file
-zcat big.log.gz | wc -l      # read compressed content without decompressing to disk
+zcat big.log.gz | wc -l
 zcat /var/log/syslog.2.gz | grep -i error | head -2
 ```
 
@@ -72,11 +69,9 @@ Dec  7 04:31:19 my-labbox kernel: [32410.882] usb 1-1: reset high-speed USB devi
 Dec  7 05:15:44 my-labbox systemd[1]: Starting Daily apt upgrade and clean activities...
 ```
 
-`zcat` is the gem: decompressed contents straight to stdout, so it slides into pipelines. `zgrep`, `zless` and `zdiff` work the same way on compressed files — perfect for the rotated `*.gz` logs under `/var/log`.
-
 ## zip: the exchange format
 
-`zip`/`unzip` (`sudo apt install zip unzip` if missing) matter mainly when sending archives to Windows or macOS users. The shape differs from tar — target name first, then contents:
+`zip`/`unzip` (`sudo apt install zip unzip` if missing) matter mainly when sending archives to Windows or macOS users. The shape differs from tar — target name first, then contents; `-r` is recursive, `-d` picks the destination. Unlike `gzip`, zip leaves the original files untouched — and compresses each file individually, which is convenient but slightly larger than tar+gzip:
 
 ```bash
 zip -r project.zip data/ sales.log
@@ -88,8 +83,6 @@ unzip project.zip -d /tmp/staging
   adding: data/customers.csv (deflated 62%)
   adding: sales.log (deflated 71%)
 ```
-
-`-r` is recursive, `-d` picks the destination. Unlike `gzip`, zip leaves the original files untouched — and compresses each file individually, which is convenient but slightly larger than tar+gzip.
 
 :::help
 Which compressor? `tar czf` (gzip) is the safe universal choice. `tar cJf file.tar.xz` compresses much smaller but slower; `tar --zstd -cf file.tar.zst` is fast and increasingly the modern default. A bare server cannot read `.zip` without installing `unzip`.

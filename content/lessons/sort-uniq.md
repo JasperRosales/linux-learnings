@@ -68,6 +68,7 @@ The key constraint: `uniq` only compares **neighbouring** lines, so on unsorted 
 
 ```bash
 cut -d' ' -f2 sales.log | sort | uniq -c | sort -rn
+tail -1000 /var/log/nginx/access.log | awk '{print $1}' | sort | uniq -c | sort -rn | head
 ```
 
 ```text
@@ -76,16 +77,12 @@ cut -d' ' -f2 sales.log | sort | uniq -c | sort -rn
    2 paris
 ```
 
-A verbatim real-world example — "which IPs hit my site most", often step one when investigating a traffic spike:
-
-```bash
-tail -1000 /var/log/nginx/access.log | awk '{print $1}' | sort | uniq -c | sort -rn | head
-```
-
 ```text
     512 203.0.113.42
      88 198.51.100.7
 ```
+
+The second pipeline is a verbatim real-world example — "which IPs hit my site most", often step one when investigating a traffic spike.
 
 :::note
 GNU sort spills to temporary files when input exceeds available memory (`-S` tunes the buffer), then merges the runs — so sorting a multi-gigabyte log on a small VM works, slowly, without swapping. For set operations between two *sorted* files, look up `comm` and `join`.

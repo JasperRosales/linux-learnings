@@ -5,7 +5,9 @@ nodes: Conditionals
 ---
 
 Scripts get useful when they can react: run this *only if* the file exists, do *that* unless the backup failed. Bash gives you two tools: `if` with a test, and `case` for many options.
+
 ## if, then, elif, else
+
 The semicolon before `then` is what lets `if` and `then` share a line:
 
 ```bash
@@ -26,7 +28,9 @@ if grep -q root /etc/passwd; then
   echo "root account exists"
 fi
 ```
+
 ## test, [ ] and [[ ]]
+
 `test expr` and `[ expr ]` are the same command; `[[ expr ]]` is a bash keyword that is more forgiving and more powerful. Spaces are mandatory inside brackets: `[ "$x" = "y" ]`, never `["$x"="y"]`. Always quote variables inside `[ ]` — an empty unquoted variable vanishes and becomes a syntax error. The tests you will use daily:
 
 | Test | Meaning |
@@ -54,11 +58,12 @@ echo "backing up to $1..."
 ```
 
 Error messages go to `>&2` (stderr) so they stay visible even when stdout is piped somewhere.
+
 ## && and || shortcuts
+
 Because conditions are just exit statuses, `cmd1 && cmd2` runs the second only if the first succeeded, and `cmd1 || cmd2` only if it failed:
 
 ```bash
-mkdir -p /var/backups/app || echo "could not create backup dir"
 grep -q '^asper' /etc/passwd && echo "user exists"
 [ -f /etc/nginx/nginx.conf ] && echo "nginx installed" || echo "no nginx"
 ```
@@ -71,7 +76,9 @@ nginx installed
 ```
 
 Keep the shorthand short. `cond && cmd || fallback` is *not* an if/else — if `cmd` itself fails, the fallback runs too. For anything with more than one command per branch, write a real `if`.
+
 ## case statements
+
 When one variable could match many patterns — a command argument, a menu choice — a chain of `elif`s gets ugly. `case` matches a value against glob-style patterns top to bottom and stops at the first hit:
 
 ```bash
@@ -88,7 +95,7 @@ case $1 in
 esac
 ```
 
-Patterns are globs, not regexes: `st*` would match `start` and `stop` but not `status`. `*)` is the catch-all, conventionally the last branch for usage errors. Each branch may end in `;;` (run no further patterns); `;;&` continues testing later patterns — a rarely needed bash extra. Case is how most system scripts dispatch on `$1`, so you will recognise it the moment you open an init script.
+Patterns are globs, not regexes: `st*` would match `start` and `stop` but not `status`. `*)` is the catch-all, conventionally the last branch for usage errors. Case is how most system scripts dispatch on `$1`, so you will recognise it the moment you open an init script.
 
 ## Exercise: install checker
 

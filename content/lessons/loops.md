@@ -24,17 +24,10 @@ jq missing
 tree installed
 ```
 
-`for` splits its list on whitespace, so an item with spaces must be quoted as written: `for f in "my report.txt" notes.md; do` iterates exactly twice. For numeric ranges use brace expansion, and `seq` when a bound comes from a variable (braces expand before variables, so `{1..$n}` does not work):
+`for` splits its list on whitespace, so an item with spaces must be quoted as written: `for f in "my report.txt" notes.md; do` iterates exactly twice. For numeric ranges use brace expansion, and `seq` when a bound comes from a variable (braces expand before variables, so `{1..$n}` does not work). The loop you will write most often iterates over files — and the right tool is a glob, never `ls`:
 
 ```bash
 for i in {1..5}; do echo "attempt $i"; done
-for i in $(seq 0 10 100); do echo "offset $i"; done
-```
-
-The loop you will write most often iterates over files — and the right tool is a glob, never `ls`:
-
-```bash
-#!/bin/bash
 for log in /var/log/*.log; do
   [[ -e $log ]] || continue        # no matches: pattern stays literal
   echo "$(basename "$log"): $(wc -l < "$log") lines"
@@ -44,6 +37,7 @@ done
 which prints:
 
 ```text
+attempt 1
 auth.log: 412 lines
 dpkg.log: 89 lines
 kern.log: 1560 lines
@@ -73,14 +67,7 @@ which prints:
 asper -> /home/asper
 ```
 
-Walking through the pieces:
-
-- `IFS=:` makes `read` split fields on colons instead of whitespace — perfect for `/etc/passwd`.
-- `-r` stops backslashes being eaten; use it in every `read`.
-- The spare `_` variables soak up fields you do not want.
-- `done < file` redirects the whole loop's stdin; no `cat` needed.
-
-The same pattern pipes command output into a loop — but beware: with `cmd | while read ...`, the loop runs in a **subshell**, so counters and results set inside it vanish afterwards. The redirection form (or process substitution, below) avoids that.
+Walking through the pieces: `IFS=:` makes `read` split fields on colons — perfect for `/etc/passwd`; `-r` stops backslashes being eaten (use it in every `read`); the spare `_` variables soak up fields you do not want; `done < file` redirects the whole loop's stdin, no `cat` needed. Beware of `cmd | while read ...`: the pipe puts the loop in a **subshell**, so counters set inside it vanish afterwards. The redirection form (or process substitution, below) avoids that.
 
 ## until, break and continue
 
@@ -91,7 +78,6 @@ until ping -c1 -W1 example.org >/dev/null 2>&1; do
   echo "waiting for network..."
   sleep 2
 done
-echo "network is up"
 ```
 
 Inside any loop, `break` exits the loop immediately, `continue` skips to the next iteration, and `break 2` exits two nested levels at once. A bounded retry loop puts them together:
@@ -129,7 +115,6 @@ Write `bigfind.sh DIR SIZE_MB` that prints files in DIR larger than SIZE_MB usin
 
 ```bash exercise
 #!/bin/bash
-# bigfind.sh DIR SIZE_MB
 dir=$1
 min=${2:-10}
 count=0
@@ -142,7 +127,6 @@ echo "total: $count files"
 
 ```bash solution
 #!/bin/bash
-# bigfind.sh DIR SIZE_MB
 dir=$1
 min=${2:-10}
 count=0

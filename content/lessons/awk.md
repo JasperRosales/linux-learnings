@@ -20,22 +20,17 @@ It is the natural upgrade from `cut`: awk's default splitting collapses runs of 
 
 ## Fields, separators and the useful variables
 
-`-F` changes the field separator, the same job as cut's `-d`. A comma between fields prints them separated by a space; `print $1 $7` would smash them together:
+`-F` changes the field separator, the same job as cut's `-d`. A comma between fields prints them separated by a space; `print $1 $7` would smash them together. The built-in variables you will actually use: `NR` (current line number), `NF` (number of fields in the current line), `$NF` (the *value* of the last field), `$(NF-1)` (second-to-last):
 
 ```bash
 awk -F: '{print $1, $7}' /etc/passwd | head -3
+awk '{print NR": "$NF}' sales.log | head -3
 ```
 
 ```text
 root /bin/bash
 daemon /usr/sbin/nologin
 bin /usr/sbin/nologin
-```
-
-The built-in variables you will actually use: `NR` (current line number), `NF` (number of fields in the current line), `$NF` (the *value* of the last field), `$(NF-1)` (second-to-last).
-
-```bash
-awk '{print NR": "$NF}' sales.log | head -3
 ```
 
 ```text

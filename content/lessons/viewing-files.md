@@ -8,7 +8,7 @@ You will spend a surprising share of your Linux life just *looking* at files —
 
 ## cat: dump it all
 
-`cat` (short for *concatenate*) copies its input to stdout unchanged:
+`cat` (short for *concatenate*) copies its input to stdout unchanged. Its real jobs are joining files and feeding stdin — but resist `cat big.log`; that is what `less` is for:
 
 ```bash
 cat /etc/hostname
@@ -19,7 +19,7 @@ cat header.txt footer.txt > combined.txt
 my-labbox
 ```
 
-Its real jobs are joining files and feeding stdin — but resist `cat big.log`; it floods the terminal with thousands of lines. That is what `less` is for. Useful flags: `-n` numbers lines, `-s` squeezes repeated blank lines, and `cat -A` shows invisible characters (tabs as `^I`, line ends as `$`) — the fastest way to debug a config file with a stray tab. There is also `tac`, which prints a file backwards line by line: occasionally brilliant for newest-last logs.
+Useful flags: `-n` numbers lines, `-s` squeezes repeated blank lines, and `cat -A` shows invisible characters (tabs as `^I`, line ends as `$`) — the fastest way to debug a config file with a stray tab. There is also `tac`, which prints a file backwards line by line: occasionally brilliant for newest-last logs.
 
 ## less: roam, search, and even edit
 
@@ -32,13 +32,14 @@ Its real jobs are joining files and feeding stdin — but resist `cat big.log`; 
 | `/pattern` | search forward; `n` next match, `N` previous (`?` searches backward) |
 | `g` / `G` | jump to start / end (`G` also shows the total line count) |
 | `F` | follow the end like `tail -f` (Ctrl-C to stop) |
-| `v` | open the file in your editor ($EDITOR, e.g. nano) at this position |
-| `-N` | toggle line numbers |
+| `v` / `-N` | open in your editor ($EDITOR) at this position / toggle line numbers |
 | `q` | quit |
 
 `/search` then `n` is the workhorse: `less /var/log/syslog`, `/sshd`, Enter, then `n n n` hops through every sshd line. `less` also reads compressed files transparently.
 
 ## head and tail: the ends
+
+Both default to ten lines; `head -5` / `tail -5` (no `n`) do the same and appear everywhere; `head -c 100` takes bytes instead of lines:
 
 ```bash
 head -n 5 sales.log
@@ -53,7 +54,7 @@ tail -n 5 sales.log
 2026-12-03 berlin mouse 4 98.00
 ```
 
-Both default to ten lines; `head -5` / `tail -5` (no `n`) do the same and appear everywhere; `head -c 100` takes bytes instead of lines. The flag that made tail famous is `-f` (*follow*): it does not exit but keeps printing new lines as they arrive — the canonical way to watch a log while you reproduce a problem in another window:
+The flag that made tail famous is `-f` (*follow*): it does not exit but keeps printing new lines as they arrive — the canonical way to watch a log while you reproduce a problem in another window. Ctrl-C stops it. `tail -F` (capital) additionally copes with the file being rotated — recreated under the same name — which matters for real log watching, and `tail -f file1 file2` follows both, labelling each line with its source:
 
 ```bash
 tail -f /var/log/syslog
@@ -64,11 +65,9 @@ Dec  8 09:12:01 my-labbox CRON[4511]: (root) CMD (debian-sa1 1 1)
 Dec  8 09:15:44 my-labbox kernel: [8820.114] wlan0: authenticated
 ```
 
-Ctrl-C stops it. `tail -F` (capital) additionally copes with the file being rotated — recreated under the same name — which matters for real log watching. `tail -f file1 file2` follows both, labelling each line with its source.
-
 ## wc and nl: count and number
 
-`wc` prints lines, words, bytes in that order; `wc -l` is what you almost always want, usually at the end of a pipeline:
+`wc` prints lines, words, bytes in that order; `wc -l` is what you almost always want, usually at the end of a pipeline (below: two london sales). `nl` is `cat -n` with opinions: by default it numbers only non-empty lines, but `-ba` numbers *all* lines — what you want when discussing "line 42 of this script":
 
 ```bash
 wc sales.log
@@ -84,7 +83,7 @@ nl -ba script.sh | sed -n '1,3p'
      3  log() {
 ```
 
-`nl` is `cat -n` with opinions: by default it numbers only non-empty lines; `-ba` numbers *all* lines (body = all), which is what you want when discussing "line 42 of this script". Piping `nl -ba file | sed -n '40,50p'` shows lines 40–50 with their numbers — a snippet you can cite unambiguously.
+Piping `nl -ba file | sed -n '40,50p'` shows lines 40–50 with their numbers — a snippet you can cite unambiguously.
 
 :::help
 Which one when? Glance at a small file → `cat`. Explore or search anything long → `less`. First/last few lines → `head`/`tail`. Watch a growing log → `tail -f`. Count things → `wc -l`. Cite line numbers → `nl -ba`. All six are standard on every server you will ever SSH into.
