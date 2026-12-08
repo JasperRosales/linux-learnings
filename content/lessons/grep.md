@@ -8,7 +8,6 @@ nodes: grep
 
 ```bash
 grep keyboard sales.log
-ps aux | grep nginx
 ```
 
 ```text
@@ -32,13 +31,7 @@ ps aux | grep nginx
 | `-A 3` / `-B 2` / `-C 3` | 3 lines After / 2 Before / 3 lines of Context around each match |
 
 ```bash
-grep -in london sales.log
 grep -rn "Port" /etc/ssh/ | head -2
-```
-
-```text
-1:2026-12-01 london keyboard 2 49.99
-4:2026-12-02 london monitor 1 199.00
 ```
 
 ```text
@@ -46,11 +39,7 @@ grep -rn "Port" /etc/ssh/ | head -2
 /etc/ssh/sshd_config:56:#GatewayPorts no
 ```
 
-`-w` earns its keep with short words: `grep -w "in" file` does not match `print` or `into`. The context flags are how you read logs: `grep -B 2 -A 5 "panic" /var/log/syslog` shows what led up to each panic and what followed. Two combos to know cold: `grep -rl "TODO" .` lists which files still have TODOs, and `grep -v "^#" sshd_config | grep -v "^$"` skips comment and blank lines to show effective config.
-
-:::note
-GNU `grep -r` skips nothing — tame a big tree with `--exclude-dir=node_modules` or `--include="*.py"`. ripgrep (`rg`), if installed, is faster with such defaults built in, but plain `grep` is on every server.
-:::
+`-w` earns its keep with short words: `grep -w "in" file` does not match `print` or `into`. The context flags are how you read logs: `grep -B 2 -A 5 "panic" /var/log/syslog` shows what led up to each panic and what followed. Two combos to know cold: `grep -rl "TODO" .` lists which files still have TODOs, and `grep -v "^#" sshd_config | grep -v "^$"` skips comment and blank lines to show effective config. GNU `grep -r` skips nothing — tame a big tree with `--exclude-dir=node_modules` or `--include="*.py"`. ripgrep (`rg`), if installed, is faster with such defaults built in, but plain `grep` is on every server.
 
 ## Regex basics
 
@@ -88,22 +77,13 @@ grep -oE "[0-9]{1,3}(\.[0-9]{1,3}){3}" /var/log/syslog | head -2
 203.0.113.42
 ```
 
-That last one extracts IP addresses, and nothing else — `grep -o` prints only the matched part, one per line, and is the best microscope for debugging a pattern you are building.
-
-## egrep, fgrep and friends
-
-`egrep` is the old name for `grep -E`; `fgrep` for `grep -F` (fixed strings — no regex at all, ideal when your pattern is full of dots and stars that should be taken literally, like `192.168.0.*`). Both aliases still work but are deprecated in favour of the flags; scripts increasingly standardise on `grep -E` and `grep -F`.
-
-:::help
-Debugging regexes: build them the way you build pipelines — start with a literal word, check the matches, add one piece (`^`, then a class, then a quantifier), re-checking each time with `grep -o` so you see exactly what matched.
-:::
+That last one extracts IP addresses, and nothing else — `grep -o` prints only the matched part, one per line, and is the best microscope for debugging a pattern you are building. `egrep` is the old name for `grep -E`; `fgrep` for `grep -F` (fixed strings — no regex at all, ideal when your pattern is full of dots and stars that should be taken literally). Both aliases still work but are deprecated in favour of the flags. When debugging regexes, build them the way you build pipelines: start with a literal word, add one piece (`^`, then a class, then a quantifier), re-checking each time with `grep -o`.
 
 :::exercise IP extractor
 Count how many lines of a log contain IP addresses, then list the distinct addresses with a count of how often each appears, biggest first.
 
 ```bash exercise
 # an IPv4 looks like digits and dots: [0-9]{1,3}(\.[0-9]{1,3}){3}
-grep -oE "" /var/log/syslog | head
 ```
 
 ```bash solution
@@ -133,13 +113,6 @@ grep -oE "[0-9]{1,3}(\.[0-9]{1,3}){3}" /var/log/syslog | sort | uniq -c | sort -
 - -E searches binary files too
 - There is no difference
 > Extended regex treats the metacharacters normally; plain grep needs `\+`, `\|` and friends, which is easy to get wrong.
-
-? What does `grep -rl "TODO" .` output?
-- Every TODO line with line numbers
-+ Just the paths of files containing TODO, searching the current directory recursively
-- The count of TODOs per file
-- Nothing; -r needs an absolute path
-> `-r` recurses, `-l` suppresses the matching lines and lists filenames only.
 :::
 
 :::checklist

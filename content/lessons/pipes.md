@@ -14,37 +14,13 @@ ps aux | grep ssh | wc -l
 3
 ```
 
-Read it right to left: *a count* (`wc -l`) *of ssh processes* (`grep ssh`) *in the full process list* (`ps aux`). Each stage runs **simultaneously** as a separate process, with the kernel passing bytes between them — nothing touches disk. Build pipelines one stage at a time: run `ps aux | grep ssh`, look at it, then append `| wc -l`. You will see this pattern constantly; the text-processing lessons reuse this `sales.log`:
+Read it right to left: *a count* (`wc -l`) *of ssh processes* (`grep ssh`) *in the full process list* (`ps aux`). Each stage runs **simultaneously** as a separate process, with the kernel passing bytes between them — nothing touches disk. Build pipelines one stage at a time: run `ps aux | grep ssh`, look at it, then append `| wc -l`. You will see this pattern constantly; the text-processing lessons reuse this `sales.log` (six lines; three shown):
 
 ```text
 2026-12-01 london keyboard 2 49.99
 2026-12-01 paris mouse 1 24.50
 2026-12-02 berlin keyboard 3 149.97
-2026-12-02 london monitor 1 199.00
-2026-12-03 berlin mouse 4 98.00
-2026-12-03 paris keyboard 1 49.99
-```
-
-How many sales did london make?
-
-```bash
-grep london sales.log | wc -l
-```
-
-```text
-2
-```
-
-The same trick finds what is eating your disk — measure with `du`, rank with `sort -rh`, trim with `head`, and silence unreadable-entry errors:
-
-```bash
-du -sh /etc/* 2>/dev/null | sort -rh | head -3
-```
-
-```text
-3.4M	/etc/ssl
-1.9M	/etc/selinux
-588K	/etc/ssh
+...
 ```
 
 ## Exit status: $?
@@ -82,23 +58,17 @@ cannot read /root
 
 ## xargs: turning output into arguments
 
-Pipes feed **stdin**, but some commands do not read stdin — they want filenames as **arguments**. `xargs` collects lines from stdin and builds a command line from them: the first command below passes every file containing `TODO` to `wc -l`; the second deletes the `.tmp` files `find` lists. Without `xargs`, `rm` would sit waiting for keyboard input.
+Pipes feed **stdin**, but some commands do not read stdin — they want filenames as **arguments**. `xargs` collects stdin lines and builds a command line from them; without it, the `rm` below would sit waiting for keyboard input. It splits input on whitespace, so use `find -print0 | xargs -0` (null-delimited) whenever filenames are not fully under your control.
 
 ```bash
-grep -rl TODO . | xargs wc -l
-find . -name "*.tmp" | xargs rm -f
+find . -name "*.tmp" -print0 | xargs -0 rm -f
 ```
-
-:::warning
-`xargs` splits input on whitespace, so filenames with spaces break — and worse, `xargs rm` turns a file named `-important` into an option. Use `xargs -0` paired with `find -print0` (null-delimited), or `xargs -d '\n'`, when filenames are not fully under your control.
-:::
 
 :::exercise Three pipelines
 Using `sales.log`, build in stages: (1) count berlin's sales, (2) show the item names (column 3) in alphabetical order, (3) keep a visible copy of the london lines in `london.log` while still seeing them on screen.
 
 ```bash exercise
 # hints: grep + wc; cut + sort; tee
-grep berlin sales.log
 ```
 
 ```bash solution
@@ -129,13 +99,6 @@ grep london sales.log | tee london.log
 + Runs b only if a succeeded
 - Pipes a's output into b
 > `&&` short-circuits: b runs only when a's exit status is 0. `||` is the opposite.
-
-? Why is `find ... | xargs rm` sometimes dangerous?
-- xargs makes rm recursive
-+ Filenames with spaces or leading dashes get misinterpreted
-- xargs ignores the exit status
-- It cannot be combined with grep
-> Whitespace splitting turns "my file.txt" into two names, and a name starting with `-` becomes an option. Use `find -print0 | xargs -0`.
 :::
 
 :::checklist

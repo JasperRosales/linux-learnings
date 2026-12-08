@@ -37,26 +37,7 @@ sort -rn -k4 sales.log        # by quantity (column 4), highest first
 sort -t: -k3 -n /etc/passwd   # by numeric UID, colon-separated
 ```
 
-The third is a real pattern: `/etc/passwd` is colon-separated, so `-t:` with `-k3 -n` sorts by user ID — the fastest way to see the account numbering on a system. Why `-n` matters:
-
-```bash
-printf "10\n9\n2\n" | sort
-printf "10\n9\n2\n" | sort -n
-```
-
-```text
-10
-2
-9
-```
-
-```text
-2
-9
-10
-```
-
-Lexical comparison is character by character, so "10" sorts before "9". And `-h` is a must with `du -h` or `ls -lh` output, where sizes carry `K`/`M`/`G` suffixes that plain `-n` cannot parse.
+The third is a real pattern: `/etc/passwd` is colon-separated, so `-t:` with `-k3 -n` sorts by user ID — the fastest way to see the account numbering on a system. And why `-n` matters: lexical comparison is character by character, so `printf "10\n9\n" | sort` puts `10` before `9`. `-h` is a must with `du -h` or `ls -lh` output, where sizes carry `K`/`M`/`G` suffixes that plain `-n` cannot parse.
 
 ## uniq: adjacent duplicates only
 
@@ -64,7 +45,7 @@ The key constraint: `uniq` only compares **neighbouring** lines, so on unsorted 
 
 ## The counting pipeline
 
-"Show me the top N of something" is the pattern you will type for the rest of your life. Each stage has one job: cut pulls the city column, sort groups equal values, `uniq -c` counts the groups, `sort -rn` puts the biggest count first — add `head -10` and you have a top-ten list:
+"Show me the top N of something" is the pattern you will type for the rest of your life. Each stage has one job: cut pulls the city column, sort groups equal values, `uniq -c` counts the groups, `sort -rn` puts the biggest count first — add `head -10` and you have a top-ten list. Below, the same shape answers "which IPs hit my site most" — often step one when investigating a traffic spike:
 
 ```bash
 cut -d' ' -f2 sales.log | sort | uniq -c | sort -rn
@@ -81,8 +62,6 @@ tail -1000 /var/log/nginx/access.log | awk '{print $1}' | sort | uniq -c | sort 
     512 203.0.113.42
      88 198.51.100.7
 ```
-
-The second pipeline is a verbatim real-world example — "which IPs hit my site most", often step one when investigating a traffic spike.
 
 :::note
 GNU sort spills to temporary files when input exceeds available memory (`-S` tunes the buffer), then merges the runs — so sorting a multi-gigabyte log on a small VM works, slowly, without swapping. For set operations between two *sorted* files, look up `comm` and `join`.

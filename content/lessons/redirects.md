@@ -11,14 +11,6 @@ Every Linux process starts with three open streams: standard input (**stdin**, f
 ```bash
 ls /etc | head -3 > etc-list.txt
 echo "snapshot done" >> etc-list.txt
-cat etc-list.txt
-```
-
-```text
-alternatives
-apt
-bash.bashrc
-snapshot done
 ```
 
 `>` creates (or **truncates** — empties!) the file and writes stdout into it; `>>` appends instead of clobbering.

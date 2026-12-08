@@ -1,152 +1,107 @@
 ---
-title: Resource limits — ulimits and cgroups
-summary: Cap what a process may consume with ulimits and limits.conf, understand control groups (v2), and see how systemd slices and containers build on both.
+title: How Linux limits what processes can do
+summary: ulimit for per-shell resource caps, /etc/security/limits.conf for login sessions, cgroups v2 for system-wide control, and the systemd directives that wire it all together.
 nodes: ulimits | cgroups | Containerization
 ---
 
-A runaway process — a memory-hungry build, a log growing until the disk fills, a script with an accidental `while true` — can take down a whole server. Linux gives you two layers of defence: **ulimits**, a per-process cap set when the process starts, and **cgroups**, kernel-level accounting and limiting of whole groups of processes. Docker and every other container runtime is, at its core, cgroups plus namespaces.
+Runaway processes are a fact of life: a build that eats all your RAM, a log writer that fills the disk, a service that opens ten thousand sockets. Linux has two layers of defence: **ulimits**, an old per-process cap inherited parent to child, and **cgroups**, the modern kernel machinery that groups whole sets of processes and manages them together. Docker is just cgroups plus namespaces with a nice CLI — this lesson is what happens underneath.
 
-## ulimit: per-process limits
+## ulimit: per-process caps
 
-`ulimit` is a bash builtin that reports or sets resource limits for processes started from this shell:
+`ulimit -a` shows the limits your shell will pass to every child:
 
 ```bash
 ulimit -a
 ```
 
-```text
-core file size              (blocks, -c) 0
-file size                   (blocks, -f) unlimited
-max locked memory           (kbytes, -l) 8192
-open files                  (-n) 1024
-stack size                  (kbytes, -s) 8192
-cpu time                    (seconds, -t) unlimited
-max user processes          (-u) 63385
-virtual memory              (kbytes, -v) unlimited
-```
-
-(output trimmed — your full list has more rows). The two you will meet in real life:
-
-- **`-n`, open files** — the notorious "too many open files" error on a busy web server or database; the default 1024 counts every connection and file handle.
-- **`-u`, max user processes** — caps total processes and threads per user; a fork bomb dies against this wall.
-
-Every limit has two versions: a **soft** limit (what the process gets, and may raise itself) and a **hard** limit (the ceiling only root can raise). `ulimit -Sn` and `ulimit -Hn` show them separately; `ulimit -n 4096` raises the soft limit up to the hard one.
-
-## /etc/security/limits.conf
-
-A `ulimit` command only affects the current shell and its children — useless for services that start at boot. Persistent limits for logins go in `/etc/security/limits.conf`, read by `pam_limits` when you log in. Four columns: domain (user, `@group`, or `*`), type (`soft`, `hard`, or `-` for both), item (`nofile` = open files, `nproc` = processes), value:
+which prints (trimmed):
 
 ```text
-# domain    type    item    value
-asper       soft    nofile  4096
-asper       hard    nofile  8192
-@developers hard    nproc   512
+core file size          (blocks, -c) 0
+open files                      (-n) 1024
+stack size              (kbytes, -s) 8192
+max user processes              (-u) 63346
 ```
 
-It takes effect on the next login, and the limits apply *per matching process*, not as a shared total — which is exactly why cgroups exist.
+Two matter daily. **Open files** (`-n`) caps file descriptors per process — servers with many connections hit `Too many open files` at the default 1024. Raise it: `ulimit -n 4096`, which works up to the *hard* limit; each limit has a soft value (what applies now) and a hard value (the ceiling a soft value can be raised to). `ulimit -Sn` and `-Hn` show them separately. **Max user processes** (`-u`) caps forks — a fork bomb is simply this limit failing to exist. Test the memory cap harmlessly: `ulimit -v 50000; ls` → `ls: error while loading shared libraries: cannot allocate memory`. Limits only affect children of the shell that set them; nothing already running changes.
 
-:::note
-On modern Debian/Ubuntu, services started by systemd ignore `limits.conf` entirely. They get limits from unit directives — `LimitNOFILE=16384`, `LimitNPROC=512` — or from a drop-in: `sudo systemctl edit nginx`. Check what a running service actually got with `cat /proc/$(systemctl show -p MainPID --value nginx)/limits`.
-:::
+## limits.conf: making limits stick
 
-## cgroups: kernel-enforced groups
-
-Ulimits cap a single process. **Control groups (cgroups)** let the kernel manage *sets* of processes together: a group's total CPU time, memory and I/O bandwidth are limited and accounted as one unit, and processes keep their group when they fork. This machinery is behind:
-
-- systemd services — every unit lands in its own cgroup, so `systemctl status` can show a service's real CPU and memory;
-- **containers** — Docker's `--memory 512m` and `--cpus 1.5` flags are cgroup settings, nothing more;
-- OOM-killer decisions and desktop session management.
-
-Modern Debian/Ubuntu runs **cgroups v2**, one unified hierarchy mounted at `/sys/fs/cgroup`, exposed as a filesystem — each directory a group, each file a knob:
+Ulimits set in one terminal do not survive anywhere else. Login sessions get their defaults from `/etc/security/limits.conf` via `pam_limits`:
 
 ```bash
-ls /sys/fs/cgroup/
-cat /sys/fs/cgroup/system.slice/nginx.service/memory.max
-systemd-cgtop | head -n 6
+tail -5 /etc/security/limits.conf
 ```
+
+which prints:
 
 ```text
-init.scope
-system.slice
-user.slice
-...
-max
-Control Group                     Tasks   %CPU   Memory
-system.slice                        412    2.3     1.2G
-  system.slice/nginx.service          4    0.4    58.0M
-user.slice                             5    0.8   412.0M
+#<domain>  <type>  <item>  <value>
+asper      soft    nofile  4096
+asper      hard    nofile  8192
+*          soft    core    0
 ```
 
-The files *are* the interface: write `500M` to `memory.max` to cap memory at 500 MiB, write `max` to lift the cap, read `memory.current` for live usage. A process joins a group by writing its PID to `cgroup.procs`.
+Format: who (`asper`, a group with `@`, or `*`), `soft`/`hard`/`-` (both), the item (`nofile`, `nproc`, `core`...), the value. Changes apply at the next login — log out and back in, then confirm with `ulimit -Sn`. System services do **not** read this file; they get limits from systemd unit files instead (`LimitNOFILE=8192`, `TasksMax=`).
 
-## systemd slices and systemd-run
+## cgroups v2: control at the group level
 
-You rarely create cgroups by hand — **systemd** owns the tree. Slices group services hierarchically (`system.slice`, `user.slice`), and `systemd-run` throws any command into its own cgroup with its own limits, right now, no container needed:
+A ulimit is one process's inheritance chain. A **cgroup** (control group) is a named set of processes the kernel manages together, with limits that cover the *sum* of the group. On modern Debian/Ubuntu it is cgroups **v2**, one unified hierarchy mounted at `/sys/fs/cgroup`:
 
 ```bash
-sudo systemd-run --scope -p MemoryMax=500M -p CPUQuota=50% ./heavy-job.sh
-sudo systemd-run --unit=backup -p MemoryMax=1G tar -czf /var/backups/home.tgz /home
+mount | grep cgroup2
+ls /sys/fs/cgroup
 ```
 
-`--scope` runs the command attached to your terminal with the given properties; without it, systemd starts a transient service you can follow with `journalctl -u backup`. This is the quickest honest answer to "how do I stop one script eating all the RAM" — and exactly the mechanism Docker's `--memory` and `--cpus` use.
+which prints:
 
-## Exercise: find and raise the file limit
+```text
+cgroup2 on /sys/fs/cgroup type cgroup2 (rw,nosuid,nodev,noexec,relatime)
+init.scope  system.slice  user.slice
+```
 
-Check your shell's soft and hard file limits, inspect the limits of your session manager, and write a limits.conf rule for your user.
+Controllers live in filenames: `memory.max` (hard memory cap), `memory.high` (soft cap, throttles before OOM), `pids.max`, `cpu.max`. You can create groups by hand — `mkdir /sys/fs/cgroup/mygroup`, write limits into the files, add PIDs — but on a systemd machine the clean interface is `systemd-run`. Here a 400 MB memory hog runs under a 200 MB cap and dies: `systemd-run --scope -p MemoryMax=200M stress --vm 1 --vm-bytes 400M`, which prints `Running scope as unit: run-u1234.scope` and then `stress: FAIL: ... memory write error: Cannot allocate memory`. The OOM kill shows up in `journalctl -k` as `Out of memory: Killed process`. Every systemd service is already in a cgroup under `system.slice` — that is what `systemctl status` shows when it prints the process tree.
+
+## Exercise: cap a process
+
+Find the current open-file soft limit, then run a subshell whose limit is much lower and run a command inside it.
 
 ```bash exercise
-# inspect current limits
-ulimit -Sn
-ulimit -Hn
-# see the limits systemd applied to your user manager
-cat /proc/$(pgrep -u $USER systemd | head -1)/limits | grep "open files"
+ulimit -____                 # show the soft limit on open files
+bash -c '____ 128; ls /usr/lib'   # inside: cap open files at 128
 ```
 
 ```bash solution
 ulimit -Sn
-ulimit -Hn
-cat /proc/$(pgrep -u $USER systemd | head -1)/limits | grep "open files"
-# persistent fix — takes effect on next login:
-sudo tee -a /etc/security/limits.conf <<'EOF'
-asper   soft   nofile   8192
-asper   hard   nofile   16384
-EOF
+bash -c 'ulimit -n 128; ls /usr/lib | head -3'
 ```
 
 :::quiz
-? What is the difference between a soft and a hard ulimit?
-- Soft applies to users, hard applies to processes
-+ The process may raise its own soft limit up to the hard limit; only root can raise a hard limit
-- Soft limits are not enforced
-- Hard limits expire after reboot
-> A process can raise its soft cap freely, but never above the hard cap, which only root may raise.
+? A process reports "Too many open files". What raised limit fixes it?
+- `ulimit -u`
+- `ulimit -v`
++ `ulimit -n`
+- `ulimit -t`
+> The limit on open file descriptors is `-n` (`nofile` in limits.conf terms).
 
-? Why might a systemd service ignore /etc/security/limits.conf?
-- limits.conf only works after a reboot
-+ limits.conf is applied by pam_limits at login; systemd services start outside that path
-- systemd has no limit support
-- The file is only read by cron
-> PAM applies limits.conf on login; services started by systemd use unit directives like LimitNOFILE instead.
+? What does a cgroup limit that a ulimit cannot?
+- The number of file descriptors for one process
+- The stack size of one process
++ The total resources of a *set* of processes, managed as one unit
+- The priority of a single thread
+> ulimits are inherited per process; a cgroup's memory.max covers the sum of everything in the group.
 
-? What are cgroups used for?
-- Encrypting files per group
-+ Accounting and limiting CPU, memory and I/O for groups of processes
-- Managing user group permissions
-- Prioritising DNS lookups
-> Cgroups are the kernel feature that measures and caps resource use per group of processes — the core of container limits.
-
-? In cgroups v2, how do you cap a service's memory at 500 MiB?
-- Edit /etc/security/limits.conf
-- Run `ulimit -m 500M`
-+ Write `500M` to the service's memory.max file under /sys/fs/cgroup
-- Edit /proc/meminfo
-> Cgroups v2 exposes limits as files under /sys/fs/cgroup; writing to memory.max sets the cap.
+? Where do systemd services get their resource limits?
+- /etc/security/limits.conf
+- ~/.bashrc
++ Directives like `LimitNOFILE=` in the unit file
+- ulimit -H in the service's start script
+> limits.conf applies to PAM login sessions only; systemd services use unit directives.
 :::
 
 :::checklist
-- I can read `ulimit -a` and name the soft/hard open-file and process limits
-- I can write a `/etc/security/limits.conf` rule and explain who it applies to
-- I can explain what cgroups v2 is and find the tree under /sys/fs/cgroup
-- I can run a command inside its own cgroup with `systemd-run --scope`
-- I can explain how container memory/CPU limits are implemented with cgroups
+- I can read `ulimit -a` and explain the open-files and max-user-processes limits
+- I can explain soft vs hard limits and make a limit stick in `/etc/security/limits.conf`
+- I can explain what cgroups v2 controls and where the files live
+- I can cap a command's memory with `systemd-run --scope -p MemoryMax=`
 :::

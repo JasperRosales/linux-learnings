@@ -73,16 +73,13 @@ locate -i nginx.conf | head -3
 
 `-i` ignores case; patterns match against whole paths by default. The catch: results are stale for anything created after the last index run — refresh with `sudo updatedb` (also needed after mounting a big new disk). locate respects permissions and is dramatically faster than find for name lookups on huge trees.
 
-:::help
 Rule of thumb: reaching for a file **by name**, especially system-wide or often → `locate`. Filtering by **properties** (size, age, type) or **acting** on matches → `find`. In a known directory, tab-completion still beats both.
-:::
 
 :::exercise Disk cleanup candidates
 Find every regular file over 50 MB under your home directory, modified in the last 30 days, with human-readable sizes, biggest first. Then list all `.bak` files under /tmp without deleting anything.
 
 ```bash exercise
 # hints: find with -type, -size, -mtime; pipe to du and sort for sizes
-find ~ -type f
 ```
 
 ```bash solution

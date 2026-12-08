@@ -15,7 +15,7 @@ ls -l /bin/passwd script.sh
 -rwxr--r-- 1 asper asper   142 Dec  1 09:12 script.sh
 ```
 
-The first character is the file type (`-` regular file, `d` directory, `l` symlink). The remaining nine are three groups of three: **user** (owner), **group**, **others** — each with `r` (read), `w` (write), `x` (execute). For the second file: the owner `asper` can read and write; everyone else can read but not modify. On a **directory** the letters shift meaning: `r` lists names, `w` creates/deletes files inside, and `x` (crucially) lets you *enter* and access the files at all — a directory without `x` is a list you can read but not walk into.
+The first character is the file type (`-` regular file, `d` directory, `l` symlink). The remaining nine are three groups of three: **user** (owner), **group**, **others** — each with `r` (read), `w` (write), `x` (execute). For `script.sh`: the owner `asper` can read and write; everyone else can only read. On a **directory** the letters shift meaning: `r` lists names, `w` creates/deletes files inside, and `x` (crucially) lets you *enter* and access the files at all — a directory without `x` is a list you can read but not walk into.
 
 ## chmod symbolic: who gets what
 
@@ -47,24 +47,7 @@ To predict what mode a *new* file gets, you need `umask`. Starting from the defa
 
 ## Special bits: setuid and friends
 
-A fourth, leading digit exists for three special bits — you mainly need to recognise them:
-
-- **setuid (4000, `s` in the owner's execute slot)**: the program runs with the *owner's* identity, not yours. `/bin/passwd` has it — editing `/etc/shadow` needs root, so `passwd` runs as root even when you invoke it.
-- **setgid (2000, `s` in the group slot)**: same idea for the group; on directories, new files inherit the directory's group.
-- **sticky bit (1000, `t` in the others' slot)**: on a directory, only a file's owner (or root) can delete files in it — `/tmp` is `drwxrwxrwt` for exactly this reason.
-
-```bash
-ls -l /bin/passwd /usr/bin/wall
-ls -ld /tmp
-```
-
-```text
--rwsr-xr-x 1 root root 59976 Jan  1  2025 /bin/passwd
--rwxr-sr-x 1 root tty  35048 Mar 31  2024 /usr/bin/wall
-drwxrwxrwt 13 root root 4096 Dec  8 07:55 /tmp
-```
-
-Ownership is separate from mode: `chown user:group file` (root only) changes *who* the ugo classes apply to. Permissions say what each class may do; ownership says which class you fall into.
+A fourth, leading digit exists for three special bits — you mainly need to recognise them. **setuid (4000)** appears as `s` in the owner's execute slot and runs the program with the *owner's* identity: `/bin/passwd` has it because editing `/etc/shadow` needs root, so `passwd` runs as root even when you invoke it. **setgid (2000)** does the same for the group, and on directories makes new files inherit the directory's group (see it on `/usr/bin/wall`, group `tty`). The **sticky bit (1000)**, a `t` in the others' slot, means only a file's owner (or root) may delete files in that directory — `/tmp` is `drwxrwxrwt` for exactly this reason.
 
 :::warning
 Never `chmod 777` anything to "fix" a permission problem — it hands write access to every user and process on the machine. Work out who actually needs which access and grant exactly that. Setuid is ignored on shell scripts, for good reason: too easy to hijack.
@@ -85,7 +68,6 @@ ls -l private.txt        # -rw-r--r-- (with umask 022)
 chmod 600 private.txt    # -rw-------
 mkdir private.d
 chmod 700 private.d      # drwx------
-ls -ld private.d
 ```
 :::
 

@@ -6,9 +6,9 @@ nodes: Conditionals
 
 Scripts get useful when they can react: run this *only if* the file exists, do *that* unless the backup failed. Bash gives you two tools: `if` with a test, and `case` for many options.
 
-## if, then, elif, else
+## Conditionals in scripts
 
-The semicolon before `then` is what lets `if` and `then` share a line:
+Bash tests are just commands: `[ ... ]` (the builtin `test`) and the bash keyword `[[ ... ]]`. They exit 0 (success) or non-zero (failure), and `if` runs `then` exactly when the condition succeeds — so *any* command that can fail can be a condition (`grep -q root /etc/passwd; if...`). The semicolon before `then` is what lets them share a line:
 
 ```bash
 #!/bin/bash
@@ -21,17 +21,7 @@ else
 fi
 ```
 
-The part in `[ ... ]` is a command — the builtin `test`, spelled with a bracket. Like every command it exits 0 (success) or non-zero (failure), and `if` simply runs `then` on success. That mental model unlocks everything: **any command that can succeed or fail can be an if condition**:
-
-```bash
-if grep -q root /etc/passwd; then
-  echo "root account exists"
-fi
-```
-
-## test, [ ] and [[ ]]
-
-`test expr` and `[ expr ]` are the same command; `[[ expr ]]` is a bash keyword that is more forgiving and more powerful. Spaces are mandatory inside brackets: `[ "$x" = "y" ]`, never `["$x"="y"]`. Always quote variables inside `[ ]` — an empty unquoted variable vanishes and becomes a syntax error. The tests you will use daily:
+Spaces are mandatory inside brackets: `[ "$x" = "y" ]`, never `["$x"="y"]`. Always quote variables inside `[ ]` — an empty unquoted variable vanishes and becomes a syntax error. Inside `[[ ]]` quotes can be dropped; the keyword handles empty and spaced values correctly. Never compare numbers with `=` or strings with `-eq`: `[ "05" -eq 5 ]` is true, `[ "05" = 5 ]` is false. The tests you will use daily:
 
 | Test | Meaning |
 |---|---|
@@ -43,55 +33,22 @@ fi
 | `[ "$a" = "$b" ]` | strings equal (`!=` for not) |
 | `[ "$a" -eq "$b" ]` | numbers equal (`-ne` `-lt` `-le` `-gt` `-ge`) |
 
-:::warning
-Never compare numbers with `=` or strings with `-eq`. `[ "05" -eq 5 ]` is true, `[ "05" = 5 ]` is false. Strings use `=`; numbers use `-eq`, `-lt` and friends.
-:::
-
-A realistic guard clause — check inputs before doing anything. Inside `[[ ]]` the quotes can be dropped, because the keyword handles empty and spaced values correctly:
-
-```bash
-#!/bin/bash
-# backup.sh DEST
-[[ -d $1 ]] || { echo "error: '$1' is not a directory" >&2; exit 1; }
-[[ -w $1 ]] || { echo "error: '$1' is not writable" >&2; exit 1; }
-echo "backing up to $1..."
-```
-
-Error messages go to `>&2` (stderr) so they stay visible even when stdout is piped somewhere.
+A realistic **guard clause** checks inputs before doing anything: `[[ -d $1 ]] || { echo "error: '$1' is not a directory" >&2; exit 1; }` — exit early, send the message to `>&2` (stderr) so it stays visible even when stdout is piped somewhere.
 
 ## && and || shortcuts
 
-Because conditions are just exit statuses, `cmd1 && cmd2` runs the second only if the first succeeded, and `cmd1 || cmd2` only if it failed:
-
-```bash
-grep -q '^asper' /etc/passwd && echo "user exists"
-[ -f /etc/nginx/nginx.conf ] && echo "nginx installed" || echo "no nginx"
-```
-
-which prints:
-
-```text
-user exists
-nginx installed
-```
-
-Keep the shorthand short. `cond && cmd || fallback` is *not* an if/else — if `cmd` itself fails, the fallback runs too. For anything with more than one command per branch, write a real `if`.
+Because conditions are just exit statuses, `cmd1 && cmd2` runs the second only if the first succeeded, and `cmd1 || cmd2` only if it failed — e.g. `grep -q '^asper' /etc/passwd && echo "user exists"`. Keep the shorthand short. `cond && cmd || fallback` is *not* an if/else — if `cmd` itself fails, the fallback runs too. For anything with more than one command per branch, write a real `if`.
 
 ## case statements
 
 When one variable could match many patterns — a command argument, a menu choice — a chain of `elif`s gets ugly. `case` matches a value against glob-style patterns top to bottom and stops at the first hit:
 
 ```bash
-#!/bin/bash
-# ctl.sh start|stop|status
 case $1 in
   start)  echo "starting service" ;;
   stop)   echo "stopping service" ;;
   status) echo "running" ;;
-  *)
-    echo "usage: $0 {start|stop|status}" >&2
-    exit 1
-    ;;
+  *)      echo "usage: $0 {start|stop|status}" >&2; exit 1 ;;
 esac
 ```
 
@@ -102,7 +59,6 @@ Patterns are globs, not regexes: `st*` would match `start` and `stop` but not `s
 Write `check.sh PKG` that reports whether a Debian package is installed, using `dpkg -s`, distinguishing installed, not installed and unknown.
 
 ```bash exercise
-#!/bin/bash
 ____ # if $1 is missing, print usage and exit 1
 case $(dpkg -s "$1" >/dev/null 2>&1; ____) in
   0) echo "$1 is installed" ;;
@@ -112,7 +68,6 @@ esac
 ```
 
 ```bash solution
-#!/bin/bash
 [ $# -ne 1 ] && { echo "usage: $0 PKG"; exit 1; }
 case $(dpkg -s "$1" >/dev/null 2>&1; echo $?) in
   0) echo "$1 is installed" ;;

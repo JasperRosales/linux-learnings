@@ -8,11 +8,10 @@ You will spend a surprising share of your Linux life just *looking* at files —
 
 ## cat: dump it all
 
-`cat` (short for *concatenate*) copies its input to stdout unchanged. Its real jobs are joining files and feeding stdin — but resist `cat big.log`; that is what `less` is for:
+`cat` (short for *concatenate*) copies its input to stdout unchanged. Its real jobs are joining files (`cat header.txt footer.txt > combined.txt`) and feeding stdin — but resist `cat big.log`; that is what `less` is for:
 
 ```bash
 cat /etc/hostname
-cat header.txt footer.txt > combined.txt
 ```
 
 ```text
@@ -83,18 +82,13 @@ nl -ba script.sh | sed -n '1,3p'
      3  log() {
 ```
 
-Piping `nl -ba file | sed -n '40,50p'` shows lines 40–50 with their numbers — a snippet you can cite unambiguously.
-
-:::help
-Which one when? Glance at a small file → `cat`. Explore or search anything long → `less`. First/last few lines → `head`/`tail`. Watch a growing log → `tail -f`. Count things → `wc -l`. Cite line numbers → `nl -ba`. All six are standard on every server you will ever SSH into.
-:::
+Piping `nl -ba file | sed -n '40,50p'` shows lines 40–50 with their numbers — a snippet you can cite unambiguously. Which one when? Glance at a small file → `cat`; explore or search anything long → `less`; first/last few lines → `head`/`tail`; watch a growing log → `tail -f`; count things → `wc -l`; cite line numbers → `nl -ba`. All six are standard on every server you will ever SSH into.
 
 :::exercise Log surgery
 Using /var/log/syslog (or any log on your system): count its lines, show the last 20, search it inside less for "error" case-insensitively, and start a `tail -f` that you then stop with Ctrl-C.
 
 ```bash exercise
 # 1. count lines  2. last 20 lines  3. search 'error' in less  4. follow live
-wc -l /var/log/syslog
 ```
 
 ```bash solution

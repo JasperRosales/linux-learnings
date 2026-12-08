@@ -24,10 +24,6 @@ Hello, asper. Today is Tuesday.
 
 `chmod +x` grants execute permission — without it `./hello.sh` fails with "Permission denied". Three ways to run a script: `./hello.sh` starts a fresh bash via the shebang (variables and `cd` inside cannot touch your shell); `bash hello.sh` names the interpreter, so shebang and execute bit are ignored; `source hello.sh` runs the commands **in your current shell**, so changes persist — use it for `~/.bashrc`, not for scripts with side effects.
 
-:::note
-A script edited on Windows often fails with `bad interpreter`: CRLF line endings make the shebang `#!/bin/bash\r`. Fix with `sed -i 's/\r$//' hello.sh`. More in the debugging lesson.
-:::
-
 ## Variables and quoting
 
 Assign with no spaces around `=`. Prefer `${NAME}` when the name runs into other text, `$(...)` to capture output, `$?` for the last command's exit status (0 = success):
@@ -38,12 +34,7 @@ echo "backup_${name}old"     # unambiguous
 echo "backup_$nameold"       # bash reads $nameold — empty!
 ```
 
-which prints:
-
-```text
-backup_asperold
-backup_
-```
+which prints `backup_asperold` and then `backup_` — the `$nameold` expansion is empty.
 
 Variables are local to the script; `export VAR=value` lets child processes inherit them, and `readonly DEST=/var/backups` forbids reassignment. Quoting decides whether a script is safe: `"$var"` expands and keeps spaces intact (the default choice), `'$var'` expands **nothing**, and `$(cmd)` substitutes the command's output — never the old backtick form. The classic bug: `rm $file` when `$file` is `my report.txt` deletes `my` and `report.txt` as two arguments. Quote every expansion: `rm "$file"`.
 
@@ -61,7 +52,7 @@ read -rp "Deploy to production? [y/N] " answer
 [ "$answer" = "y" ] && echo deploying || echo aborted
 ```
 
-`exit 1` gives a non-zero status so callers know the script failed. In `read -rp "prompt" var`, `-p` prints the prompt and `-r` stops backslash mangling — always use it. Add `-s` for secrets; it silences the echo.
+`exit 1` gives a non-zero status so callers know the script failed. In `read -rp "prompt" var`, `-p` prints the prompt and `-r` stops backslash mangling — always use it; add `-s` for secrets. Watch out for one Windows artefact: a script edited there fails with `bad interpreter` because CRLF line endings make the shebang `#!/bin/bash\r` — fix with `sed -i 's/\r$//' hello.sh`.
 
 ## Exercise: system report script
 

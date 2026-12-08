@@ -91,18 +91,13 @@ awk '{count[$2]++} END {for (city in count) print count[city], city}' sales.log
 - **Conditions** — `awk '$3 == "mouse"'` filters rows *and* picks columns in one pass; cut cannot filter at all.
 - **Any math** — sums, averages, min/max, counts; cut only copies text.
 
-The trade-off is more syntax, and cut starts faster on huge fixed-format files. A pragmatic rule: `cut` for simple known columns, `awk` the moment a condition or a sum appears, `grep` for pure line matching — and a real script once the logic outgrows a handful of lines.
-
-:::note
-awk is a full programming language — string functions (`length`, `substr`, `gsub`), `if`/`else`, formatted `printf`. Everything here is POSIX awk, present on every Linux server; bigger programs live in `.awk` files run with `awk -f script.awk data`.
-:::
+The trade-off is more syntax, and cut starts faster on huge fixed-format files. A pragmatic rule: `cut` for simple known columns, `awk` the moment a condition or a sum appears, `grep` for pure line matching — and a real script once the logic outgrows a handful of lines. awk is a full programming language — string functions (`length`, `substr`, `gsub`), `if`/`else`, formatted `printf` — and everything here is POSIX awk, present on every Linux server.
 
 :::exercise Revenue report
 From `sales.log` (date, city, item, quantity, price): print each city with its total revenue, sorted highest first; and print how many sales had quantity above 1.
 
 ```bash exercise
 # revenue per line is field4 * field5
-awk '' sales.log
 ```
 
 ```bash solution
